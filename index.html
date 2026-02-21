@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ignite: The Conversation Engine</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            background-color: #0d0a1b;
+        }
+        #ignite-app-container {
+            font-family: 'Inter', sans-serif;
+            color: #f0f0f0;
+            display: grid;
+            grid-template-areas: "stack";
+            min-height: 100vh;
+        }
+        /* Both pages occupy the same grid area to prevent jumping */
+        #landing-page, #main-app {
+            grid-area: stack;
+            width: 100%;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+        .hero-bg { background: radial-gradient(circle at 100% 0%, #2e2640 0%, #0d0a1b 70%); }
+        .gradient-text {
+            background: linear-gradient(90deg, #ff4d4d, #f9cb28);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .hidden-page {
+            opacity: 0 !important;
+            transform: translateY(10px);
+            pointer-events: none;
+            visibility: hidden;
+        }
+        .category-btn {
+            @apply px-4 py-2 rounded-full text-xs md:text-sm font-semibold transition-all duration-300 bg-gray-800 text-gray-300 whitespace-nowrap border border-gray-700;
+        }
+        .category-btn.active {
+            background: linear-gradient(90deg, #ff4d4d, #f9cb28);
+            color: white;
+            border-color: transparent;
+            transform: scale(1.05);
+        }
+        .main-app-btn {
+            @apply px-8 py-4 text-lg font-bold rounded-full shadow-lg transition-transform bg-gradient-to-r from-[#ff4d4d] to-[#f9cb28] text-white active:scale-95;
+        }
+        .nav-app-btn {
+            @apply px-6 py-4 text-lg font-bold rounded-full bg-gray-800 text-gray-300 border border-gray-700 active:scale-95;
+        }
+        .question-card {
+            @apply bg-[#1d1a33]/50 p-8 md:p-16 rounded-3xl shadow-2xl border border-gray-700/50 backdrop-blur-md;
+            min-height: 380px;
+        }
+        .loader {
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top: 4px solid #ff4d4d;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <div id="ignite-app-container">
+        <div id="landing-page" class="relative">
+            <header class="w-full bg-[#0d0a1b]/80 backdrop-blur-sm">
+                <nav class="max-w-7xl mx-auto px-6 py-5 flex justify-between items-center">
+                    <a href="#" class="text-3xl font-black gradient-text">Ignite</a>
+                    <button onclick="showMainApp()" class="bg-gray-800 text-white font-bold py-2 px-6 rounded-full hover:bg-gray-700 transition-all">
+                        Get Started
+                    </button>
+                </nav>
+            </header>
+    
+            <main class="hero-bg flex-grow flex flex-col items-center justify-center text-center px-4">
+                <h1 class="text-6xl md:text-8xl font-black mb-6 leading-tight tracking-tight">
+                    <span class="gradient-text">Ignite</span> Your<br>Conversations
+                </h1>
+                <p class="text-xl md:text-2xl text-gray-400 mb-12 max-w-2xl mx-auto font-medium">
+                    Break the ice with 7 curated modes, including 51 exclusive prompts for Couples.
+                </p>
+                <button onclick="showMainApp()" class="main-app-btn px-16 py-5 text-2xl">
+                    Start the Fire
+                </button>
+            </main>
+        </div>
+
+        <div id="main-app" class="hidden-page">
+            <header class="w-full px-6 py-5 flex justify-between items-center max-w-7xl mx-auto">
+                <h1 class="text-3xl font-black gradient-text">Ignite</h1>
+                <button onclick="showLandingPage()" class="text-gray-400 hover:text-white font-semibold transition-colors">
+                    &larr; Exit to Home
+                </button>
+            </header>
+            
+            <div class="flex-grow flex flex-col items-center justify-center px-4 pb-12">
+                <div class="w-full max-w-5xl">
+                    <div class="flex flex-wrap justify-center gap-3 mb-10" id="category-bar">
+                        <button data-cat="couples" class="category-btn active">Couples Mode 💖</button>
+                        <button data-cat="deepDives" class="category-btn">Deep Dives</button>
+                        <button data-cat="hypotheticals" class="category-btn">Hypotheticals</button>
+                        <button data-cat="creativePrompts" class="category-btn">Creative Prompts</button>
+                        <button data-cat="quickCasual" class="category-btn">Quick & Casual</button>
+                        <button data-cat="trivia" class="category-btn">Trivia</button>
+                        <button data-cat="riddles" class="category-btn">Riddles</button>
+                    </div>
+
+                    <div class="question-card flex flex-col items-center justify-center text-center relative">
+                        <div id="loading-spinner" class="loader hidden"></div>
+                        <p id="questionDisplay" class="text-2xl md:text-4xl font-light leading-snug text-gray-100"></p>
+                        <p id="answerDisplay" class="mt-10 text-xl md:text-2xl font-bold gradient-text hidden"></p>
+                    </div>
+
+                    <div class="mt-10 flex flex-wrap justify-center gap-4">
+                        <button id="prevBtn" class="nav-app-btn min-w-[120px]">Prev</button>
+                        <button id="nextBtn" class="main-app-btn px-12">Next Question</button>
+                        <button id="randomBtn" class="nav-app-btn">Shuffle</button>
+                        <button id="ansBtn" class="nav-app-btn hidden">Show Answer</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const questions = {
+            couples: [
+                "What was your first impression of me?", "What's my most annoying habit that you secretly love?", 
+                "If we could travel anywhere tomorrow, where would we go?", "What's your favorite memory of us?",
+                "What's one thing I do that makes you feel most loved?", "What's a dream for our future you haven't shared?",
+                "Which movie couple are we most like?", "What's the most adventurous thing you want to do together?",
+                "What have you learned about yourself since being with me?", "What's your favorite physical feature of mine?",
+                "How have we changed since our first date?", "Describe your perfect date night.",
+                "Which song always reminds you of us?", "What are we better at than most other couples?",
+                "If you could relive one day of our relationship, which would it be?", "What's the best gift I've given you?",
+                "Where do you see us in 10 years?", "How can I better support your goals?",
+                "What's our funniest shared memory?", "What's your current love language?",
+                "What's a secret talent I don't know about yet?", "How would our lives change if we won $10 million?",
+                "What's a small thing I do that makes you feel sexy?", "Which trait of mine do you wish you had?",
+                "When did you realize you were falling for me?", "How should I comfort you when you're stressed?",
+                "What would be our relationship's theme song?", "What should we learn together this year?",
+                "Our relationship in 3 words?", "Most romantic thing I've ever done?",
+                "A new tradition you'd like to start?", "Favorite part of our home?",
+                "One thing you're grateful for today?", "A question you've been scared to ask me?",
+                "Change one thing about our first date?", "Biggest lesson you've learned about love?",
+                "One thing that should never change about us?", "How do I make you feel most like yourself?",
+                "Biggest challenge we've conquered?", "Title of our autobiography?",
+                "Which of my hobbies do you enjoy watching?", "Favorite way to spend a rainy Sunday?",
+                "Something I introduced you to that you now love?", "How do you know I'm having a bad day?",
+                "A scent that reminds you of me?", "One thing you're excited to do with me this weekend?",
+                "Best relationship advice you've ever heard?", "Biggest risk we've taken together?",
+                "What makes us a great team?", "One thing I should always remember about you?",
+                "How can I make you feel extra appreciated this week?"
+            ],
+            deepDives: [
+                "What's a belief you've held for a long time that you eventually changed your mind about?",
+                "What's a book, movie, or game that fundamentally changed the way you see the world?",
+                "What's the most valuable piece of advice you've ever received?",
+                "If you had to live a single day of your life over and over, which day would it be?",
+                "What's a personal flaw you're actively trying to overcome?",
+                "What is a small act of kindness you’ve witnessed that you’ll never forget?"
+            ],
+            hypotheticals: [
+                "If you could have any fictional animal as a pet, what would you choose?",
+                "You can only listen to one album for the rest of your life. Which one is it?",
+                "If you were a character in a video game, what would your special ability be?",
+                "If you wake up tomorrow with the ability to speak any language fluently, which one is it?"
+            ],
+            creativePrompts: [
+                "Describe a new species of animal that's a mix of two existing ones.",
+                "Create a backstory for a random object on your desk.",
+                "Invent a new holiday and describe how people would celebrate it.",
+                "Describe a world where music can be seen as well as heard."
+            ],
+            quickCasual: [
+                "What's the last song you listened to?",
+                "Pineapple on pizza: yes or no?",
+                "Are you a cat person or a dog person?",
+                "What's your favorite breakfast food?",
+                "What's the last photo you took with your phone?"
+            ],
+            trivia: [
+                { q: "What is the capital of Australia?", a: "Canberra" },
+                { q: "What is the chemical symbol for gold?", a: "Au" },
+                { q: "Who painted the Mona Lisa?", a: "Leonardo da Vinci" },
+                { q: "What year did the Titanic sink?", a: "1912" }
+            ],
+            riddles: [
+                { q: "I speak without a mouth and hear without ears. What am I?", a: "An echo" },
+                { q: "What is full of holes but still holds water?", a: "A sponge" },
+                { q: "What has an eye but cannot see?", a: "A needle" },
+                { q: "What has to be broken before you can use it?", a: "An egg" }
+            ]
+        };
+
+        let currentCat = 'couples';
+        let queue = [];
+        let index = 0;
+
+        const qDisplay = document.getElementById('questionDisplay');
+        const aDisplay = document.getElementById('answerDisplay');
+        const loader = document.getElementById('loading-spinner');
+        const ansBtn = document.getElementById('ansBtn');
+
+        function showMainApp() {
+            document.getElementById('landing-page').classList.add('hidden-page');
+            document.getElementById('main-app').classList.remove('hidden-page');
+            document.getElementById('main-app').style.visibility = "visible";
+            setCategory('couples');
+        }
+
+        function showLandingPage() {
+            document.getElementById('landing-page').classList.remove('hidden-page');
+            document.getElementById('main-app').classList.add('hidden-page');
+            setTimeout(() => {
+                document.getElementById('main-app').style.visibility = "hidden";
+            }, 400);
+        }
+
+        function setCategory(cat) {
+            currentCat = cat;
+            queue = [...questions[cat]].sort(() => Math.random() - 0.5);
+            index = 0;
+            
+            document.querySelectorAll('.category-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.cat === cat);
+            });
+            render();
+        }
+
+        function render() {
+            qDisplay.style.opacity = "0";
+            aDisplay.classList.add('hidden');
+            ansBtn.classList.add('hidden');
+            loader.classList.remove('hidden');
+
+            setTimeout(() => {
+                const item = queue[index];
+                loader.classList.add('hidden');
+                qDisplay.style.opacity = "1";
+
+                if (currentCat === 'trivia' || currentCat === 'riddles') {
+                    qDisplay.textContent = item.q;
+                    aDisplay.textContent = "Answer: " + item.a;
+                    ansBtn.classList.remove('hidden');
+                } else {
+                    qDisplay.textContent = item;
+                }
+            }, 250);
+        }
+
+        document.getElementById('category-bar').addEventListener('click', (e) => {
+            if (e.target.dataset.cat) setCategory(e.target.dataset.cat);
+        });
+
+        document.getElementById('nextBtn').addEventListener('click', () => {
+            index = (index + 1) % queue.length;
+            render();
+        });
+
+        document.getElementById('prevBtn').addEventListener('click', () => {
+            index = (index - 1 + queue.length) % queue.length;
+            render();
+        });
+
+        document.getElementById('randomBtn').addEventListener('click', () => setCategory(currentCat));
+
+        ansBtn.addEventListener('click', () => aDisplay.classList.toggle('hidden'));
+    </script>
+</body>
+</html>
